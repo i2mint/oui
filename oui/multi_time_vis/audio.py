@@ -148,8 +148,49 @@ def file_to_jsobj(src,
 render_wav_file = file_to_jsobj  # back-compatibility alias
 
 
+def pcm_to_jsobj(
+        data,
+        *,
+        sample_rate,
+        sample_width,
+        sample_format='int',
+        byte_order='little',
+        channels=1,
+        **jsobj_kwargs):
+    """Make a (jupyter displayable) jsobj from headerless PCM bytes.
+
+    There is no header to read, so the caller states the format: ``sample_rate`` (Hz), ``sample_width``
+    (bytes: 1, 2, 3, 4 for integers, 4 or 8 for floats), and optionally ``sample_format``
+    (``'int'`` or ``'float'``), ``byte_order`` and ``channels`` (averaged to mono). See
+    :func:`oui.multi_time_vis.pcm.pcm_to_wf`. Other keyword arguments go to :func:`wfsr_to_jsobj`.
+    """
+    from oui.multi_time_vis.pcm import pcm_to_wf
+
+    wf, sr = pcm_to_wf(data, sample_rate=sample_rate, sample_width=sample_width,
+                       sample_format=sample_format, byte_order=byte_order, channels=channels)
+    return wfsr_to_jsobj((wf, sr), **jsobj_kwargs)
+
+
+def _is_float_data(wf):
+    """Whether ``wf`` holds floats (a float numpy array, or a sequence with any Python float)."""
+    dtype = getattr(wf, 'dtype', None)
+    if dtype is not None:
+        return dtype.kind == 'f'
+    return isinstance(wf, (list, tuple)) and any(isinstance(x, float) for x in wf)
+
+
 def _cast_wf(wf):
-    """Cast wf to a list of ints"""
+    """Cast wf to a list of ints.
+
+    Integer data is passed through untouched, as it always was (the component takes int16 values).
+    Float data is converted: scaled to int16 and clipped, see :func:`oui.multi_time_vis.pcm.to_int16`
+    (that is the one place numpy is needed). Other integer widths and raw bytes have an explicit,
+    format-stating path: :func:`pcm_to_jsobj`.
+    """
+    if _is_float_data(wf):
+        from oui.multi_time_vis.pcm import to_int16
+
+        return to_int16(wf).tolist()
     if not isinstance(wf, list):
         if str(type(wf)) == "<class 'numpy.ndarray'>":
             # see https://stackoverflow.com/questions/2060628/reading-wav-files-in-python
