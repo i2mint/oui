@@ -148,8 +148,42 @@ def file_to_jsobj(src,
 render_wav_file = file_to_jsobj  # back-compatibility alias
 
 
+def pcm_to_jsobj(
+        data,
+        *,
+        sample_rate,
+        sample_width,
+        sample_format='int',
+        byte_order='little',
+        channels=1,
+        **jsobj_kwargs):
+    """Make a (jupyter displayable) jsobj from headerless PCM bytes.
+
+    There is no header to read, so the caller states the format: ``sample_rate`` (Hz), ``sample_width``
+    (bytes: 1, 2, 3, 4 for integers, 4 or 8 for floats), and optionally ``sample_format``
+    (``'int'`` or ``'float'``), ``byte_order`` and ``channels`` (averaged to mono). See
+    :func:`oui.multi_time_vis.pcm.pcm_to_wf`. Other keyword arguments go to :func:`wfsr_to_jsobj`.
+    """
+    from oui.multi_time_vis.pcm import pcm_to_wf
+
+    wf, sr = pcm_to_wf(data, sample_rate=sample_rate, sample_width=sample_width,
+                       sample_format=sample_format, byte_order=byte_order, channels=channels)
+    return wfsr_to_jsobj((wf, sr), **jsobj_kwargs)
+
+
+def _is_int_like(wf):
+    """A list of Python ints, or an int16 numpy array: what the component takes as is."""
+    if isinstance(wf, list):
+        return isinstance(wf[0], int)
+    return str(getattr(wf, 'dtype', '')) == 'int16'
+
+
 def _cast_wf(wf):
-    """Cast wf to a list of ints"""
+    """Cast wf to a list of ints: floats and other dtypes are converted to int16 first (see ``pcm.to_int16``)."""
+    if len(wf) > 0 and not _is_int_like(wf):
+        from oui.multi_time_vis.pcm import to_int16
+
+        return to_int16(wf).tolist()
     if not isinstance(wf, list):
         if str(type(wf)) == "<class 'numpy.ndarray'>":
             # see https://stackoverflow.com/questions/2060628/reading-wav-files-in-python
