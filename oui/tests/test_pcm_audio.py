@@ -27,12 +27,24 @@ def test_integer_widths_are_rescaled_to_16_bits():
     assert to_int16(np.array([1, -1], dtype="int8")).tolist() == [256, -256]
     assert to_int16(np.array([1, -1], dtype="int16")).tolist() == [1, -1]
     assert to_int16(np.array([1 << 16, -(1 << 16), (1 << 31) - 1], dtype="int32")).tolist() == [1, -1, 32767]
-    assert to_int16([1, -1, 40000]).tolist() == [1, -1, 32767]  # a list of ints is taken as int16 values
+    assert to_int16([1, -1, 32767]).tolist() == [1, -1, 32767]  # a list of ints is taken as int16 values
+    with pytest.raises(ValueError, match="outside the int16 range"):
+        to_int16(np.array([0x123456, -0x123456], dtype="int64"))  # 24-bit samples in an int64 are not silently squared off
 
 
-def test_stereo_or_2d_waveforms_are_refused_by_to_int16():
-    with pytest.raises(ValueError, match="1-D"):
-        to_int16(np.zeros((4, 2)))
+def test_a_frames_by_channels_array_is_averaged_to_mono_and_deeper_arrays_are_refused():
+    stereo = np.array([[0.5, 0.0], [1.0, -1.0]])
+    assert to_int16(stereo).tolist() == [8192, 0]
+    with pytest.raises(ValueError, match="1-D waveform"):
+        to_int16(np.zeros((2, 2, 2)))
+
+
+def test_infinities_clip_without_a_warning():
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert to_int16(np.array([np.inf, -np.inf])).tolist() == [INT16_MAX, -INT16_MAX]
 
 
 @pytest.mark.parametrize("order,fmt", [("little", "<"), ("big", ">")])
@@ -99,3 +111,19 @@ def test_int16_input_is_unchanged():
     wf = np.array([1, -2, 3], dtype="int16")
     assert jsobj_of_audio((wf, 8000))._trace["channel"]["wf"] == [1, -2, 3]
     assert jsobj_of_audio(([1, -2, 3], 8000))._trace["channel"]["wf"] == [1, -2, 3]
+
+
+def test_integer_data_still_passes_through_unchanged():
+    """Regression: only floats are converted on the plain waveform path; ints are the component's own values."""
+    import array
+
+    for wf in (np.array([1000, -1000], dtype="int32"), np.array([1000, -1000]), (1000, -1000),
+               array.array("i", [1000, -1000]), range(3)):
+        channel = jsobj_of_audio((wf, 8000))._trace["channel"]
+        assert channel["wf"] == list(wf) and all(type(x) is int for x in channel["wf"])
+
+
+def test_a_list_with_any_float_is_converted_and_a_stereo_float_array_reaches_the_component():
+    assert jsobj_of_audio(([1, 0.5], 8000))._trace["channel"]["wf"] == [32767, 16384]
+    stereo = np.array([[0.5, 0.0], [1.0, -1.0]], dtype="float32")
+    assert jsobj_of_audio((stereo, 8000))._trace["channel"]["wf"] == [8192, 0]

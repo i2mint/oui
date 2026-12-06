@@ -171,16 +171,23 @@ def pcm_to_jsobj(
     return wfsr_to_jsobj((wf, sr), **jsobj_kwargs)
 
 
-def _is_int_like(wf):
-    """A list of Python ints, or an int16 numpy array: what the component takes as is."""
-    if isinstance(wf, list):
-        return isinstance(wf[0], int)
-    return str(getattr(wf, 'dtype', '')) == 'int16'
+def _is_float_data(wf):
+    """Whether ``wf`` holds floats (a float numpy array, or a sequence with any Python float)."""
+    dtype = getattr(wf, 'dtype', None)
+    if dtype is not None:
+        return dtype.kind == 'f'
+    return isinstance(wf, (list, tuple)) and any(isinstance(x, float) for x in wf)
 
 
 def _cast_wf(wf):
-    """Cast wf to a list of ints: floats and other dtypes are converted to int16 first (see ``pcm.to_int16``)."""
-    if len(wf) > 0 and not _is_int_like(wf):
+    """Cast wf to a list of ints.
+
+    Integer data is passed through untouched, as it always was (the component takes int16 values).
+    Float data is converted: scaled to int16 and clipped, see :func:`oui.multi_time_vis.pcm.to_int16`
+    (that is the one place numpy is needed). Other integer widths and raw bytes have an explicit,
+    format-stating path: :func:`pcm_to_jsobj`.
+    """
+    if _is_float_data(wf):
         from oui.multi_time_vis.pcm import to_int16
 
         return to_int16(wf).tolist()

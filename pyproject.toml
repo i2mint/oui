@@ -24,6 +24,9 @@ dependencies = ["ipython"]
 Homepage = "https://github.com/i2mint/oui"
 
 [project.optional-dependencies]
+audio = [
+    "numpy",
+]
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
