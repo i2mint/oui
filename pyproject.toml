@@ -89,6 +89,9 @@ doctest_optionflags = [
 [tool.wads.ci]
 project_name = "oui"
 
+[tool.wads.ci.install]
+extras = "dev"
+
 [tool.wads.ci.commands]
 pre_test = []
 test = []
