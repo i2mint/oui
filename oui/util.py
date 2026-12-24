@@ -9,6 +9,7 @@ def to_js(value) -> str:
     Python's own ``str`` writes ``True``, ``None``, ``nan`` and, with numpy 2,
     ``np.float64(0.5)``, which JavaScript cannot read. Anything with a ``tolist``
     (numpy scalars and arrays, pandas series) is written as the plain values it holds.
+    A ``<`` is written as its code, so that no text in a value can end the script.
 
     >>> to_js({'title': 'True or None', 'on': True, 'missing': None, 'gap': float('nan')})
     '{"title": "True or None", "on": true, "missing": null, "gap": NaN}'
@@ -25,7 +26,7 @@ def to_js(value) -> str:
                 return value
         raise TypeError(f'cannot write a value of type {type(x).__name__} as JavaScript')
 
-    return json.dumps(value, default=plain)
+    return json.dumps(value, default=plain).replace('<', '\\u003c')
 
 
 class ModuleNotFoundIgnore:

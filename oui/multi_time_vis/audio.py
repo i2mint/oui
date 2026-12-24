@@ -179,6 +179,10 @@ def _is_float_data(wf):
     return isinstance(wf, (list, tuple)) and any(isinstance(x, float) for x in wf)
 
 
+#: More columns than this are frames: the array is ``(channels, frames)``.
+MAX_CHANNELS = 64
+
+
 def _cast_wf(wf):
     """Cast wf to a list of ints.
 
@@ -194,7 +198,8 @@ def _cast_wf(wf):
 
         if getattr(wf, 'ndim', 1) == 2:
             frames, channels = wf.shape
-            if 0 < frames < channels:
+            # No audio has this many channels; a few frames of a few channels is a short clip.
+            if 0 < frames < channels and channels > MAX_CHANNELS:
                 raise ValueError(
                     f"expected a (frames, channels) array; got shape {wf.shape}: transpose it"
                 )

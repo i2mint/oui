@@ -53,6 +53,12 @@ def test_a_title_keeps_its_words():
     assert props['chart_type'] is None
 
 
+def test_no_text_can_end_the_script():
+    jsobj = single_time_vis([1, 2, 3], title='</script><b>x')
+    assert '</script' not in jsobj.data
+    assert _args(jsobj)[1]['title'] == '</script><b>x'
+
+
 def test_several_channels_with_numpy_values_and_a_gap():
     channels, props = _args(time_vis([[np.float64(0.5), np.float64('nan')], [np.int64(1), 2]], {'title': 'None'}))
     assert channels[0]['data'][0] == 0.5 and np.isnan(channels[0]['data'][1])
@@ -111,3 +117,8 @@ def test_stereo_of_another_integer_type_holds_int16_values_like_mono():
 def test_channels_first_is_refused_not_drawn_wrong(dtype):
     with pytest.raises(ValueError, match='transpose'):
         jsobj_of_audio((np.zeros((2, 100), dtype=dtype), 8000))
+
+
+def test_a_clip_shorter_than_its_channels_is_still_audio():
+    frames = np.array([[100, 300]], dtype='int16')
+    assert _args(jsobj_of_audio((frames, 8000)))[0]['wf'] == [200]
