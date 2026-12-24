@@ -179,17 +179,32 @@ def _is_float_data(wf):
     return isinstance(wf, (list, tuple)) and any(isinstance(x, float) for x in wf)
 
 
+#: More columns than this are frames: the array is ``(channels, frames)``.
+MAX_CHANNELS = 64
+
+
 def _cast_wf(wf):
     """Cast wf to a list of ints.
 
-    Integer data is passed through untouched, as it always was (the component takes int16 values).
-    Float data is converted: scaled to int16 and clipped, see :func:`oui.multi_time_vis.pcm.to_int16`
+    Mono integer data is passed through untouched, as it always was (the component takes int16 values).
+    Float data is converted (scaled to int16 and clipped) and a ``(frames, channels)`` array, what a
+    stereo file is read as, is averaged to mono, see :func:`oui.multi_time_vis.pcm.to_int16`
     (that is the one place numpy is needed). Other integer widths and raw bytes have an explicit,
     format-stating path: :func:`pcm_to_jsobj`.
     """
-    if _is_float_data(wf):
+    is_float = _is_float_data(wf)
+    if is_float or getattr(wf, 'ndim', 1) == 2:
         from oui.multi_time_vis.pcm import to_int16
 
+        if getattr(wf, 'ndim', 1) == 2:
+            frames, channels = wf.shape
+            # No audio has this many channels; a few frames of a few channels is a short clip.
+            if 0 < frames < channels and channels > MAX_CHANNELS:
+                raise ValueError(
+                    f"expected a (frames, channels) array; got shape {wf.shape}: transpose it"
+                )
+            if not is_float:  # int16 values in any integer type, as in the mono case
+                wf = wf.astype('int64')
         return to_int16(wf).tolist()
     if not isinstance(wf, list):
         if str(type(wf)) == "<class 'numpy.ndarray'>":
