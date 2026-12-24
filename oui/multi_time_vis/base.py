@@ -4,6 +4,8 @@ from IPython.display import Javascript
 from copy import copy
 from typing import Optional
 
+from oui.util import to_js
+
 CHANNEL_TYPES = ['audio', 'data']
 
 
@@ -68,8 +70,7 @@ def time_vis(channels, props=None) -> Javascript:
     if not props:
         props = {}
     channels = [_preprocess_channel(channel) for channel in channels]
-    js_source = f'renderMultiTimeVis(element.get(0), {channels}, {props})'.replace('True', 'true').replace('None',
-                                                                                                           'null')
+    js_source = f'renderMultiTimeVis(element.get(0), {to_js(channels)}, {to_js(props)})'
     jsobj = Javascript(js_source)
     jsobj._trace = {'channels': channels, 'props': props}
     return jsobj
@@ -105,7 +106,7 @@ def _single_time_vis(channel, props) -> Javascript:
         channel['chartType'] = props['chart_type']
     ##########################################################################################
 
-    js_source = f'renderTimeChannel(element.get(0), {channel}, {props})'.replace('True', 'true').replace('None', 'null')
+    js_source = f'renderTimeChannel(element.get(0), {to_js(channel)}, {to_js(props)})'
     jsobj = Javascript(js_source)
     jsobj._trace = {'channel': channel, 'props': props}
     return jsobj

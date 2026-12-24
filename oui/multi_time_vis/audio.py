@@ -182,12 +182,13 @@ def _is_float_data(wf):
 def _cast_wf(wf):
     """Cast wf to a list of ints.
 
-    Integer data is passed through untouched, as it always was (the component takes int16 values).
-    Float data is converted: scaled to int16 and clipped, see :func:`oui.multi_time_vis.pcm.to_int16`
+    Mono integer data is passed through untouched, as it always was (the component takes int16 values).
+    Float data is converted (scaled to int16 and clipped) and a ``(frames, channels)`` array, what a
+    stereo file is read as, is averaged to mono, see :func:`oui.multi_time_vis.pcm.to_int16`
     (that is the one place numpy is needed). Other integer widths and raw bytes have an explicit,
     format-stating path: :func:`pcm_to_jsobj`.
     """
-    if _is_float_data(wf):
+    if _is_float_data(wf) or getattr(wf, 'ndim', 1) == 2:
         from oui.multi_time_vis.pcm import to_int16
 
         return to_int16(wf).tolist()

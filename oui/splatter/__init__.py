@@ -9,6 +9,7 @@ from pathlib import Path
 
 from i2.signatures import Sig
 from oui.color_util import color_hex_from, add_alpha, dec_to_hex
+from oui.util import to_js
 
 HTML('<script>var exports = {"__esModule": true};</script>')
 
@@ -254,7 +255,7 @@ def _splatter(pts, options):
     assert_pts_are_valid(pts)
     if not options:
         options = {}
-    return Javascript(f'splatter(element.get(0), {str(pts)}, {str(options)})')
+    return Javascript(f'splatter(element.get(0), {to_js(pts)}, {to_js(options)})')
 
 
 # Just to note that we can do this with position only args too.
