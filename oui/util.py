@@ -20,7 +20,9 @@ def to_js(value) -> str:
 
     def plain(x):
         if hasattr(x, 'tolist'):
-            return x.tolist()
+            value = x.tolist()
+            if type(value) is not type(x):  # numpy's longdouble returns itself
+                return value
         raise TypeError(f'cannot write a value of type {type(x).__name__} as JavaScript')
 
     return json.dumps(value, default=plain)

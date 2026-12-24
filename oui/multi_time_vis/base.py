@@ -90,7 +90,9 @@ def _preprocess_channel(channel):
             preprocessed['chart_type'] = 'winners'
             preprocessed['categories'] = list(set(data))
         else:
-            preprocessed['bargraphMax'] = max(*data)
+            present = [x for x in data if x == x]  # NaN, a gap, has no height
+            if present:
+                preprocessed['bargraphMax'] = max(present)
     if 'wf' in preprocessed or 'url' in preprocessed:
         preprocessed['type'] = 'audio'
         preprocessed['chart_type'] = 'peaks'

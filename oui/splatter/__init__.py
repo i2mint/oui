@@ -4,7 +4,7 @@ import os
 from i2.deco import postprocess
 import json
 from collections.abc import Mapping
-from math import sqrt, pi
+from math import inf, sqrt, pi
 from pathlib import Path
 
 from i2.signatures import Sig
@@ -222,7 +222,6 @@ def splatter_raw(*args, **kwargs):
     :return:
     """
     kwargs = _splatter_raw_sig.extract_kwargs(*args, **kwargs)
-    assert_jsonizable(kwargs)
     return _splatter(pts=kwargs.pop('pts'), options=kwargs)
 
 
@@ -247,6 +246,9 @@ def assert_pts_are_valid(pts):
             raise ValueError(
                 f"All fvs of pts must be of the same size ({first_fv_size}: {pt}"
             )
+        if any(x != x or x in (inf, -inf) for x in pt['fv']):
+            # One such value would make every point's position NaN.
+            raise ValueError(f"All values of fvs must be finite. These were not: {pt}")
     return True
 
 

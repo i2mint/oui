@@ -188,9 +188,18 @@ def _cast_wf(wf):
     (that is the one place numpy is needed). Other integer widths and raw bytes have an explicit,
     format-stating path: :func:`pcm_to_jsobj`.
     """
-    if _is_float_data(wf) or getattr(wf, 'ndim', 1) == 2:
+    is_float = _is_float_data(wf)
+    if is_float or getattr(wf, 'ndim', 1) == 2:
         from oui.multi_time_vis.pcm import to_int16
 
+        if getattr(wf, 'ndim', 1) == 2:
+            frames, channels = wf.shape
+            if 0 < frames < channels:
+                raise ValueError(
+                    f"expected a (frames, channels) array; got shape {wf.shape}: transpose it"
+                )
+            if not is_float:  # int16 values in any integer type, as in the mono case
+                wf = wf.astype('int64')
         return to_int16(wf).tolist()
     if not isinstance(wf, list):
         if str(type(wf)) == "<class 'numpy.ndarray'>":
